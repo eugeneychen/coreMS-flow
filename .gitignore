@@ -1,0 +1,32 @@
+# Data: raw instrument files stay out of git (their headers and names can
+# carry user, project and institute information). Results are reproducible.
+raw/
+output/
+*.raw
+*.RAW
+
+# Reference results from other tools and legacy scripts: file names and
+# notebook cells contain project names and personal paths. Remove these lines
+# only after checking / renaming the files.
+MFAssignResults/
+scripts/
+
+# Machine- and dataset-specific settings
+config.local.toml
+*.local.toml
+
+# CoreMS formula database (rebuilt automatically)
+*.db
+db/
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+build/
+dist/
+
+# macOS
+.DS_Store

@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nanodesi-corems"
+version = "0.1.0"
+description = "CoreMS workflow for nanoDESI high-resolution mass spectrometry: Thermo RAW files to molecular formulas"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "corems>=4.1",
+    "numpy",
+    "pandas",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+notebooks = ["jupyterlab", "ipykernel"]
+dev = ["pytest", "nbformat"]
+
+[tool.setuptools]
+packages = ["nanodesi_corems"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

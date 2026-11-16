@@ -1,0 +1,83 @@
+# nanoDESI-HRMS CoreMS workflow settings.
+# Paths are relative to this file. Anything omitted falls back to the defaults
+# in nanodesi_corems/config.py. config.local.toml, if present, is merged on top.
+
+[paths]
+raw_dir = "raw"
+output_dir = "output"
+reference_mass_list = "reference/Hawkes_neg.ref"
+mfassign_dir = "MFAssignResults"   # <raw file stem>.csv, used for the comparison
+mono_lib = ""                      # empty = auto-detect libmonosgen
+
+[scans]
+# tic_window:   average every scan with tic_min <= TIC (<= tic_max if > 0)
+# top_n_tracer: average the top_n scans with the highest tracer-ion EIC
+# all:          average every scan
+method = "tic_window"
+tic_min = 1.0e7
+tic_max = 0.0
+tracer_mz = 215.0234
+tracer_ppm = 10.0
+top_n = 50
+averaging_ppm = 5.0
+
+[background]
+# Low-TIC scans of the same file (probe off the sample). A peak is flagged as
+# background, and left out of the final table, when sample/background is below
+# min_sample_to_background.
+enabled = true
+tic_max = 5.0e6
+min_sample_to_background = 30.0
+match_ppm = 3.0
+
+[peak_picking]
+# "log" estimates the baseline noise from the spectrum; a peak is kept when its
+# height exceeds log_nsigma x noise standard deviation.
+noise_method = "log"
+log_nsigma = 300.0
+mz_min = 100.0
+mz_max = 900.0
+min_prominence_percent = 0.001
+
+[calibration]
+enabled = true
+sn_threshold = 500.0          # only strong peaks are used as calibrants
+poly_order = 1
+match_tolerance_da = 0.0005   # keep tight, see nanodesi_corems/config.py
+
+[search]
+ppm_tolerance = 1.5
+atoms = { C = [1, 40], H = [2, 80], O = [1, 25], S = [0, 1] }
+min_dbe = 0.0
+max_dbe = 25.0
+min_oc = 0.0
+max_oc = 3.0
+min_hc = 0.3
+max_hc = 3.0
+max_dbe_minus_o = 10.0   # drop oxygen-poor, highly unsaturated candidates; negative = off
+deprotonated = true
+radical = false
+adduct = false
+
+[batch]
+recursive = true              # also look in sub-folders of raw_dir
+
+[internal_standards]
+# Optional intensity normalisation across a batch (see docs/GUIDE.md).
+enabled = false
+tolerance_ppm = 3.0
+min_detected = 1
+# mz = { IS1 = 215.0231, IS2 = 187.0071 }
+
+[output]
+diagnostics_plot = true
+save_profile = false          # also write the averaged profile spectrum (large)
+
+# Per-file overrides use [samples.<raw file stem>.<section>], for example
+#
+#   [samples.MySample_01.peak_picking]
+#   log_nsigma = 400.0
+#
+# Put machine- or dataset-specific settings (paths, per-file overrides) in
+# config.local.toml next to this file: it is merged on top of this one and is
+# not tracked by git.
