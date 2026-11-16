@@ -1,0 +1,112 @@
+# Handoff: nanodesi-corems
+
+Written 2026-11-16, after the first commit (`f2f9fa4`) was pushed to the private
+GitHub repo. Next step: the owner tests the workflow on a work machine and comes
+back with feedback.
+
+## Where things stand
+
+- The workflow runs end to end on one machine (Apple-silicon Mac, Python 3.12,
+  CoreMS 4.1.0, mono 6.14 from Homebrew). 12 tests pass.
+- It has been run on two negative-mode nanoDESI files (Orbitrap, full MS
+  m/z 100-1200), called "TMB" and "ISOP" below.
+- Not tested anywhere else: Intel Mac, Windows, Linux, conda, positive mode, other
+  instruments, batches larger than two files.
+- No LICENSE file yet. That is the owner's decision.
+
+## Reference results to reproduce
+
+With the tracked `config.toml` plus the ISOP override described below:
+
+| File | CoreMS formulas | MFAssign formulas | In both | CoreMS only | MFAssign only |
+|---|---|---|---|---|---|
+| TMB | 886 | 851 | 847 | 39 | 4 |
+| ISOP | 876 | 812 | 791 | 85 | 21 |
+
+RMS assignment error is 0.37-0.38 ppm, with 61 and 113 calibration points. If the
+work machine gives different counts from the same RAW files and settings, that is
+a finding worth reporting.
+
+## What is not in the repo and has to be copied by hand
+
+| Item | Why it is not tracked | Needed for |
+|---|---|---|
+| `raw/*.raw` | instrument files; names identify a project | everything |
+| `MFAssignResults/<raw file stem>.csv` | same naming issue | `--compare`, `tune_parameters.py` |
+| `config.local.toml` | names a data file | reproducing the ISOP numbers |
+| `scripts/` | legacy notebooks contain personal paths | nothing; reference only |
+
+`config.local.toml` holds one override. Recreate it next to `config.toml`:
+
+```toml
+[samples.<ISOP raw file stem>.peak_picking]
+log_nsigma = 400.0
+```
+
+Without it the ISOP file runs at the default 300 and gives more formulas than the
+table above. `output/` and the formula database (`output/corems_molformula.db`) are
+rebuilt on the first run; the first file takes longer because of that.
+
+## Test plan for the work machine
+
+1. Install following `docs/GUIDE.md` section 2 (mono, virtual environment,
+   `pip install -e ".[notebooks,dev]"`).
+2. `python tools/check_install.py` — every line should say "ok". Add a RAW path as
+   argument to test that a file opens.
+3. `pytest` — 11 unit tests always run; the integration test runs only when a RAW
+   file is in `raw/`.
+4. `python run_batch.py --overwrite --compare` — compare the printed counts with
+   the table above.
+5. Open both notebooks and run all cells.
+6. Try a few new files, ideally a larger batch, and look at each
+   `<sample>_diagnostics.png` and the `warnings` in `<sample>_summary.json`.
+
+## Feedback that would be most useful
+
+- **Install:** OS, chip, Python version, and any step in the guide that was wrong,
+  missing or unclear. Paste the full `check_install.py` output if anything fails.
+- **Numbers:** do the counts match the reference table?
+- **New files:** noise threshold height, number of calibration points, and whether
+  the default `log_nsigma = 300` and `tic_min = 1e7` suit them. These defaults were
+  tuned on two files only.
+- **Batch:** run time per file, anything odd in `batch_summary.csv`, whether the
+  combined tables have the columns you need.
+- **Usability:** output columns or plots you want added, removed or renamed.
+
+## Decisions already made (do not reopen without a reason)
+
+- **Noise method is `log`.** It was the only one of CoreMS's five that estimates
+  baseline noise; with the others S/N is below 1 and calibration silently does not
+  run. Evidence: `tools/compare_noise_methods.py`, guide section 7.
+- **Fully saturated CHO formulas (H = 2C + 2) are kept.** MFAssign never assigns
+  them; they account for 50 of ISOP's 85 CoreMS-only formulas. The owner chose to
+  keep them.
+- **Calibration matching is tight** (`match_tolerance_da = 0.0005`, `poly_order = 1`).
+  A looser tolerance matched reference masses to CHOS near-isobars and shifted
+  peaks by up to 14 ppm.
+- **mono, not .NET 8,** reads the RAW files on macOS. The .NET 8 runtime cannot
+  open them there.
+- **Formula database is local SQLite,** so no Docker or PostgreSQL is needed.
+- **The commit author email** was left as configured, by the owner's choice.
+
+## Known limitations and open items
+
+- A residual calibration step of -0.5 to -0.8 ppm remains at m/z 340-450, because
+  the reference matches are concentrated below m/z 300. A segmented or
+  higher-mass reference list might remove it.
+- With only 10-30 scans averaged the `log` noise estimate was unsteady.
+- `log_nsigma = 300` copies MFAssign's cutoff and is conservative; the
+  reproducibility floor is near 80, and 100 gives about 25% more formulas, all of
+  low intensity. Whether to lower it is an open scientific choice.
+- Elements are limited to C, H, O and S. No N, no adducts, no isotopologue
+  filtering beyond what CoreMS does by default.
+- Windows uses a different runtime path in `nanodesi_corems/runtime.py` that has
+  never been exercised.
+- Choose a licence before sharing the repo.
+
+## Where to look
+
+- `docs/GUIDE.md` — full instructions; section 9 is troubleshooting, section 10
+  limitations.
+- `nanodesi_corems/workflow.py` — `process_file` is the whole pipeline.
+- `nanodesi_corems/config.py` — every setting and its default.
