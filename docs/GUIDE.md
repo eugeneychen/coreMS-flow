@@ -169,6 +169,11 @@ not be copied.
 The scripts in the clone (`python run_batch.py` and so on) still work and take the same
 options; sections 4 onward show them in that form.
 
+The notebooks work the same way: copy one into the project folder, next to its
+`config.toml` or one folder below it (for example `my_project/notebooks/`), and open it
+there. Its settings cell prints the folder whose `config.toml` it loaded. A copy does
+not follow later changes to the notebook in the clone.
+
 All projects share the code in the clone. After updating it, results in older project
 folders are not redone on their own (reuse is decided by settings only); use
 `nanodesi-batch --overwrite` to refresh them. If the commands are missing after
