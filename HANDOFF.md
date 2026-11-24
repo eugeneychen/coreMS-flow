@@ -10,9 +10,10 @@ installation serves any number of project folders. The test plan below uses them
 ## Where things stand
 
 - The workflow runs end to end on one machine (Apple-silicon Mac, Python 3.12,
-  CoreMS 4.1.0, mono 6.14 from Homebrew). 12 tests pass.
+  CoreMS 4.1.0, mono 6.14 from Homebrew). 16 tests pass.
 - It has been run on two negative-mode nanoDESI files (Orbitrap, full MS
-  m/z 100-1200), called "TMB" and "ISOP" below.
+  m/z 100-1200), called "TMB" and "ISOP" below, and on two alpha-pinene SOA files
+  (Orbitrap Exploris, m/z 100-1000), called "AS seed" and "no seed" below.
 - The `nanodesi-*` commands were run from a project folder outside the clone on that
   same machine and gave the reference counts below. `nanodesi-tune` and
   `nanodesi-noise-methods` were only checked with `--help` in that form.
@@ -23,17 +24,24 @@ installation serves any number of project folders. The test plan below uses them
   (`conda create -n nanodesi python=3.12`) and not an upgrade of the existing one.
 - No LICENSE file yet. That is the owner's decision.
 
-Updated 2026-11-23 (later): the background scans are now the pre-contact scans of each
-file (`background.method = "pre_contact"`, cutoff 5; was low-TIC scans, cutoff 30).
-The reference table below was obtained with the old method.
+Updated 2026-11-23 (later): two more files were processed and compared with MFAssign
+(section "Results on the alpha-pinene SOA files"). That led to two changes:
+
+- `211df1c`: the background scans are now the pre-contact scans of each file
+  (`background.method = "pre_contact"`, cutoff 5; was low-TIC scans, cutoff 30).
+- `fb87dfe`: `scans.time_start` / `scans.time_end` limit the sample scans to a time
+  window.
+
+The TMB/ISOP reference table below was obtained with the old background method.
 
 ## Reference results to reproduce
 
 These were obtained with `log_nsigma = 300` (TMB) and `400` (ISOP), and with
-`background.method = "tic_max"`, `min_sample_to_background = 30`; the counts with the
-new background default have not been recorded. The default was
-changed to 8 on 2026-11-23, so reproducing the table now needs both overrides in
-`config.local.toml`, described below:
+`background.method = "tic_max"`, `min_sample_to_background = 30`. Both defaults have
+changed since (`log_nsigma` to 8, the background to `pre_contact` with cutoff 5), so
+reproducing the table needs the overrides described below. The counts with the new
+background default have not been recorded for these two files; a contact onset is
+found in both (0.67 and 0.42 min).
 
 | File | CoreMS formulas | MFAssign formulas | In both | CoreMS only | MFAssign only |
 |---|---|---|---|---|---|
@@ -43,6 +51,66 @@ changed to 8 on 2026-11-23, so reproducing the table now needs both overrides in
 RMS assignment error is 0.37-0.38 ppm, with 61 and 113 calibration points. If the
 work machine gives different counts from the same RAW files and settings, that is
 a finding worth reporting.
+
+## Results on the alpha-pinene SOA files (2026-11-23)
+
+Two files, with and without ammonium sulfate seed, run at the defaults
+(`log_nsigma = 8`, `ppm_tolerance = 1.5`, m/z 100-900). The MFAssign reference was one
+aligned table for both samples (formula, theoretical mass and one abundance column per
+sample; no measured masses or S/N).
+
+| File | Background rule | CoreMS | MFAssign | In both | CoreMS only | MFAssign only |
+|---|---|---|---|---|---|---|
+| AS seed | `tic_max` 5e6, cutoff 30 | 1630 | 1593 | 1285 | 345 | 308 |
+| AS seed | `pre_contact`, cutoff 5 | 2206 | 1593 | 1568 | 638 | 25 |
+| No seed | `tic_max` 5e6, cutoff 30 | 774 | 1522 | 444 | 330 | 1078 |
+| No seed | `pre_contact`, cutoff 5 | 2101 | 1522 | 1504 | 597 | 18 |
+| No seed | `pre_contact`, cutoff 5, `time_end = 2.0` | 2118 | 1522 | 1506 | 612 | 16 |
+
+What was learned:
+
+- **The low-TIC background rule failed on these files.** Low-TIC scans inside the
+  sampling period, and the tail after it, still carry sample signal. Real peaks had
+  sample/background of 10-20, and the cutoff of 30 removed the largest peaks of the
+  spectrum: 289 and 1063 formulas that MFAssign has. The no-seed result held 2% of the
+  MFAssign abundance.
+- **Pre-contact background.** Contact was found at 0.24 min (23 background scans) and
+  0.43 min (44). With that background, formulas in the MFAssign list have ratios of
+  hundreds or no background signal at all. Cutoff 5 loses 6 and 3 weak MFAssign
+  formulas; cutoff 30 would lose 71 and 42.
+- **By intensity the tools agree.** CoreMS assigns 99.96% or more of the MFAssign
+  abundance, and shared formulas correlate at r = 0.999 (log intensity; CoreMS heights
+  are 1.4-1.5 x the MFAssign abundances). 96% of the CoreMS intensity is in shared
+  formulas (no seed: with the time limit). Intensity-weighted O/C, H/C and OSc agree
+  within 0.01.
+- **The formula counts overstate the difference.** About 460-485 CoreMS-only formulas
+  per file are weaker than MFAssign's lowest abundance (about 80) and carry 0.15% of
+  the intensity. They follow from `log_nsigma = 8`.
+- **A TIC spike can dominate the difference.** The no-seed file has a signal dropout
+  and a spike at 2.2-2.3 min. Averaged in, it added alkyl sulfates (C14H30O4S alone
+  3.8% of the intensity), doubled the CHOS share and moved OSc by 0.06. With
+  `time_end = 2.0` they are gone and the rest of the spectrum is unchanged. Look at the
+  TIC plot for such events before trusting bulk properties.
+- **The remaining MFAssign-only formulas** are above m/z 900 (6 and 8; MFAssign goes to
+  m/z 937 and C42, the defaults stop at 900 and C40), peaks left unassigned, or weak
+  peaks flagged as background.
+
+Still open from these files:
+
+- About 125-135 CoreMS-only formulas per file are above MFAssign's cutoff and carry
+  3.3-3.6% of the intensity, led by small acids (C4H6O4, C5H8O3, C6H10O3, C9H14O3,
+  each about 0.3%). They are enhanced on the sample (ratio 12-25). Why the MFAssign
+  table lacks them is not known; a blank subtraction upstream is a guess.
+- The comparison used scripts kept with the data, because `nanodesi_corems.compare`
+  expects one MFAssign table per sample with measured masses. Supporting the aligned
+  format in the package has not been done.
+- The per-file override used for the no-seed file, in `config.local.toml` of the
+  project folder:
+
+  ```toml
+  [samples.<no-seed raw file stem>.scans]
+  time_end = 2.0
+  ```
 
 ## What is not in the repo and has to be copied by hand
 
@@ -56,6 +124,10 @@ a finding worth reporting.
 To reproduce the table, `config.local.toml` next to `config.toml` needs:
 
 ```toml
+[background]
+method = "tic_max"
+min_sample_to_background = 30.0
+
 [samples.<TMB raw file stem>.peak_picking]
 log_nsigma = 300.0
 
@@ -145,6 +217,10 @@ in the current folder, then the one in the clone. The old forms
   the reference matches are concentrated below m/z 300. A segmented or
   higher-mass reference list might remove it.
 - With only 10-30 scans averaged the `log` noise estimate was unsteady.
+- The pre-contact background removes solvent ions only. Contaminants that arrive with
+  the sample or substrate need a separate blank file, which the workflow cannot use yet.
+- A file that starts with the probe on the sample has no pre-contact scans; the
+  background filter is then skipped with a warning.
 - `log_nsigma = 8` is below the reproducibility floor (near 80), so the formula lists
   include low-intensity peaks that did not recur between two halves of the scans.
   300 copies MFAssign's cutoff and is conservative.
