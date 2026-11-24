@@ -4,14 +4,23 @@ Written 2026-11-16, after the first commit (`f2f9fa4`) was pushed to the private
 GitHub repo. Next step: the owner tests the workflow on a work machine and comes
 back with feedback.
 
+Updated 2026-11-23: installed `nanodesi-*` commands were added (`67f735a`) so one
+installation serves any number of project folders. The test plan below uses them.
+
 ## Where things stand
 
 - The workflow runs end to end on one machine (Apple-silicon Mac, Python 3.12,
   CoreMS 4.1.0, mono 6.14 from Homebrew). 12 tests pass.
 - It has been run on two negative-mode nanoDESI files (Orbitrap, full MS
   m/z 100-1200), called "TMB" and "ISOP" below.
+- The `nanodesi-*` commands were run from a project folder outside the clone on that
+  same machine and gave the reference counts below. `nanodesi-tune` and
+  `nanodesi-noise-methods` were only checked with `--help` in that form.
 - Not tested anywhere else: Intel Mac, Windows, Linux, conda, positive mode, other
   instruments, batches larger than two files.
+- The work machine has an older CoreMS (4.0.x) in an existing conda environment. The
+  workflow needs `corems>=4.1`, so the plan is a separate environment
+  (`conda create -n nanodesi python=3.12`) and not an upgrade of the existing one.
 - No LICENSE file yet. That is the owner's decision.
 
 ## Reference results to reproduce
@@ -32,7 +41,7 @@ a finding worth reporting.
 | Item | Why it is not tracked | Needed for |
 |---|---|---|
 | `raw/*.raw` | instrument files; names identify a project | everything |
-| `MFAssignResults/<raw file stem>.csv` | same naming issue | `--compare`, `tune_parameters.py` |
+| `MFAssignResults/<raw file stem>.csv` | same naming issue | `--compare`, `nanodesi-tune` |
 | `config.local.toml` | names a data file | reproducing the ISOP numbers |
 | `scripts/` | legacy notebooks contain personal paths | nothing; reference only |
 
@@ -49,28 +58,53 @@ rebuilt on the first run; the first file takes longer because of that.
 
 ## Test plan for the work machine
 
+Steps 1-5 run in the clone, with the hand-copied files in place.
+
 1. Install following `docs/GUIDE.md` section 2 (mono, virtual environment,
-   `pip install -e ".[notebooks,dev]"`).
-2. `python tools/check_install.py` — every line should say "ok". Add a RAW path as
-   argument to test that a file opens.
+   `pip install -e ".[notebooks,dev]"`). The install must be editable (`-e`);
+   `nanodesi-init` and the bundled reference list depend on it. In a clone made
+   before `67f735a`, `git pull` and rerun the `pip install` line once.
+2. `nanodesi-check` — every line should say "ok". Add a RAW path as argument to
+   test that a file opens.
 3. `pytest` — 11 unit tests always run; the integration test runs only when a RAW
    file is in `raw/`.
-4. `python run_batch.py --overwrite --compare` — compare the printed counts with
-   the table above.
+4. `nanodesi-batch --overwrite --compare` — compare the printed counts with the
+   table above.
 5. Open both notebooks and run all cells.
-6. Try a few new files, ideally a larger batch, and look at each
+6. Set up a separate project folder for new files (guide section 3.2):
+   `mkdir <folder> && cd <folder>`, `nanodesi-init`, copy RAW files into `raw/`,
+   `nanodesi-inspect raw/<file>.raw` to choose the scan settings, then
+   `nanodesi-batch`. Ideally a larger batch. Look at each
    `<sample>_diagnostics.png` and the `warnings` in `<sample>_summary.json`.
+
+Every command prints the config file it used: `--config` first, then `config.toml`
+in the current folder, then the one in the clone. The old forms
+(`python run_batch.py`, `python tools/check_install.py`, ...) still work.
+
+| Command | Purpose |
+|---|---|
+| `nanodesi-init [folder]` | copy the default `config.toml`, create `raw/` |
+| `nanodesi-check [file.raw]` | verify the installation |
+| `nanodesi-inspect file.raw` | scans, TIC, tracer ions |
+| `nanodesi-run [files]` | one or a few files |
+| `nanodesi-batch` | a folder, with combined tables |
+| `nanodesi-tune` | sweep settings against MFAssign |
+| `nanodesi-compare-samples A B` | formula overlap of two samples |
+| `nanodesi-noise-methods` | noise-method test |
 
 ## Feedback that would be most useful
 
 - **Install:** OS, chip, Python version, and any step in the guide that was wrong,
-  missing or unclear. Paste the full `check_install.py` output if anything fails.
+  missing or unclear. Paste the full `nanodesi-check` output if anything fails.
+  Say whether conda or uv was used; the conda route is untested.
 - **Numbers:** do the counts match the reference table?
 - **New files:** noise threshold height, number of calibration points, and whether
   the default `log_nsigma = 300` and `tic_min = 1e7` suit them. These defaults were
   tuned on two files only.
 - **Batch:** run time per file, anything odd in `batch_summary.csv`, whether the
   combined tables have the columns you need.
+- **Project folders:** whether `nanodesi-init` and running from a folder outside the
+  clone worked, and whether the right config file was picked up.
 - **Usability:** output columns or plots you want added, removed or renamed.
 
 ## Decisions already made (do not reopen without a reason)
@@ -106,7 +140,8 @@ rebuilt on the first run; the first file takes longer because of that.
 
 ## Where to look
 
-- `docs/GUIDE.md` — full instructions; section 9 is troubleshooting, section 10
-  limitations.
+- `docs/GUIDE.md` — full instructions; section 3.2 covers project folders and the
+  commands, section 9 is troubleshooting, section 10 limitations.
+- `nanodesi_corems/cli/` — the code behind the commands and the scripts.
 - `nanodesi_corems/workflow.py` — `process_file` is the whole pipeline.
 - `nanodesi_corems/config.py` — every setting and its default.
