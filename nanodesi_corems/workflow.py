@@ -5,7 +5,8 @@ Steps for one Thermo RAW file (direct-infusion style nanoDESI acquisition):
 1. Build the scan table (TIC, optional tracer-ion EIC) and choose sample scans.
 2. Average the sample scans (Thermo averager) into one profile spectrum.
 3. Pick peaks above the noise threshold.
-4. Flag peaks that are also present in the low-TIC background scans.
+4. Flag peaks that are also present in the background scans (by default the
+   scans before the probe reaches the sample).
 5. Recalibrate the m/z axis against a reference mass list.
 6. Assign molecular formulas (CoreMS formula database search).
 7. Reduce to one formula per peak and export tables, a summary and plots.
@@ -55,6 +56,25 @@ def scan_table(reader: Any, cfg: dict) -> pd.DataFrame:
     return df
 
 
+def contact_onset(tic: np.ndarray, baseline_scans: int = 10, factor: float = 3.0, run: int = 5) -> int | None:
+    """Position of the first scan with the probe on the sample, or None.
+
+    The baseline is the median TIC of the first ``baseline_scans`` scans. Contact
+    is the start of the first ``run`` consecutive scans above ``factor`` x
+    baseline. None means no such rise: the file starts on the sample, or the
+    probe never reaches it.
+    """
+    tic = np.asarray(tic, dtype=float)
+    n, run = int(baseline_scans), int(run)
+    if n < 1 or run < 1 or len(tic) < n + run:
+        return None
+    high = tic > factor * np.median(tic[:n])
+    # number of high scans in every window of length ``run``
+    in_window = np.convolve(high, np.ones(run, dtype=int), mode="valid")
+    starts = np.flatnonzero(in_window == run)
+    return int(starts[0]) if len(starts) else None
+
+
 def select_scans(scans: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     """Add a ``role`` column: sample, background or unused."""
     s, b = cfg["scans"], cfg["background"]
@@ -75,7 +95,17 @@ def select_scans(scans: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     out["role"] = "unused"
     out.loc[is_sample, "role"] = "sample"
     if b["enabled"]:
-        out.loc[~is_sample & (out["tic"] <= b["tic_max"]), "role"] = "background"
+        if b["method"] == "pre_contact":
+            onset = contact_onset(out["tic"].to_numpy(), b["baseline_scans"], b["onset_factor"], b["onset_run"])
+            before = np.zeros(len(out), dtype=bool)
+            if onset is not None:
+                before[: max(onset - int(b["guard_scans"]), 0)] = True
+            out.attrs["contact_onset_scan"] = None if onset is None else int(out["scan"].iloc[onset])
+            out.loc[~is_sample & before, "role"] = "background"
+        elif b["method"] == "tic_max":
+            out.loc[~is_sample & (out["tic"] <= b["tic_max"]), "role"] = "background"
+        else:
+            raise ValueError(f"Unknown background.method: {b['method']}")
     if not (out["role"] == "sample").any():
         raise RuntimeError("No sample scans were selected; check the [scans] settings.")
     return out
@@ -312,6 +342,7 @@ def summarise(sample: str, scans: pd.DataFrame, spectrum: Any, tidy: pd.DataFram
         "sample": sample,
         "n_sample_scans": int((scans["role"] == "sample").sum()),
         "n_background_scans": int((scans["role"] == "background").sum()),
+        "contact_onset_scan": scans.attrs.get("contact_onset_scan"),
         "noise_threshold_height": float(spectrum.get_noise_threshold()[1][0]),
         "baseline_noise": float(spectrum.baseline_noise),
         "baseline_noise_std": float(spectrum.baseline_noise_std),

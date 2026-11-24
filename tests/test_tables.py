@@ -68,11 +68,40 @@ def test_dbe_minus_o_filter_drops_candidate():
 
 def test_select_scans_tic_window():
     scans = pd.DataFrame({"scan": [1, 2, 3, 4], "time_min": [0, 1, 2, 3], "tic": [1e6, 6e6, 2e7, 5e7]})
-    cfg = {"scans": {**DEFAULTS["scans"], "tic_min": 1e7}, "background": {**DEFAULTS["background"], "tic_max": 5e6}}
+    cfg = {"scans": {**DEFAULTS["scans"], "tic_min": 1e7},
+           "background": {**DEFAULTS["background"], "method": "tic_max", "tic_max": 5e6}}
     assert wf.select_scans(scans, cfg)["role"].tolist() == ["background", "unused", "sample", "sample"]
     cfg["scans"]["tic_min"] = 1e9
     with pytest.raises(RuntimeError):
         wf.select_scans(scans, cfg)
+
+
+def pre_contact_cfg(**background) -> dict:
+    return {"scans": {**DEFAULTS["scans"], "tic_min": 1e7}, "background": {**DEFAULTS["background"], **background}}
+
+
+def test_select_scans_pre_contact():
+    # 12 off-sample scans, a one-scan spike, then the sample with two low-TIC dips, then a tail
+    tic = [1e6] * 6 + [8e6] + [1e6] * 5 + [2e7, 3e7, 4e6, 2e7, 2e7, 3e6, 5e7] + [1e6] * 4
+    scans = pd.DataFrame({"scan": range(1, len(tic) + 1), "time_min": np.arange(len(tic)) / 100, "tic": tic})
+    out = wf.select_scans(scans, pre_contact_cfg(onset_run=2))
+    assert out.attrs["contact_onset_scan"] == 13
+    # the 2 guard scans, the dips inside the sample and the tail are not background
+    assert out["role"].tolist() == ["background"] * 10 + ["unused"] * 2 + [
+        "sample", "sample", "unused", "sample", "sample", "unused", "sample"] + ["unused"] * 4
+
+
+def test_select_scans_pre_contact_without_onset():
+    scans = pd.DataFrame({"scan": range(1, 31), "time_min": np.arange(30) / 100, "tic": [2e7] * 30})
+    out = wf.select_scans(scans, pre_contact_cfg())
+    assert out.attrs["contact_onset_scan"] is None
+    assert (out["role"] == "sample").all()
+
+
+def test_unknown_background_method():
+    scans = pd.DataFrame({"scan": [1, 2], "time_min": [0, 1], "tic": [1e6, 2e7]})
+    with pytest.raises(ValueError):
+        wf.select_scans(scans, pre_contact_cfg(method="nope"))
 
 
 def test_background_heights_uses_ppm_window():

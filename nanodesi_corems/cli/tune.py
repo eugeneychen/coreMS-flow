@@ -33,7 +33,7 @@ from nanodesi_corems.workflow import final_formula_table
 
 NSIGMA = [150, 200, 250, 300, 350, 400, 450]
 PPM = [1.0, 1.25, 1.5, 1.75, 2.0, 2.5]
-RATIO = [0, 10, 20, 30, 50, 100]
+RATIO = [0, 3, 5, 10, 30, 100]
 
 
 def evaluate(run: dict, mfassign: pd.DataFrame, nsigma: float, ppm: float, ratio: float, dbe_o: float | None) -> dict:

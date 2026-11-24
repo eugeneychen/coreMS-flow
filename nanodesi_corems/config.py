@@ -25,11 +25,23 @@ DEFAULTS: dict[str, Any] = {
         "top_n": 50,
         "averaging_ppm": 5.0,  # Thermo scan-averaging mass tolerance
     },
-    # Solvent/substrate background, taken from low-TIC scans of the same file.
+    # Solvent/substrate background, taken from off-sample scans of the same file.
     "background": {
         "enabled": True,
-        "tic_max": 5.0e6,
-        "min_sample_to_background": 30.0,  # peaks below this ratio are flagged
+        # pre_contact: the scans before the probe reaches the sample, found from the
+        #              file's own TIC (no absolute TIC value, so it adapts to each file)
+        # tic_max:     every non-sample scan with TIC <= tic_max
+        "method": "pre_contact",
+        # pre_contact: the baseline is the median TIC of the first baseline_scans
+        # scans; contact is the first run of onset_run consecutive scans above
+        # onset_factor x baseline; guard_scans scans before it are left out.
+        "baseline_scans": 10,
+        "onset_factor": 3.0,
+        "onset_run": 5,
+        "guard_scans": 2,
+        "min_scans": 10,  # warn when fewer background scans than this are found
+        "tic_max": 5.0e6,  # used by method = "tic_max" only
+        "min_sample_to_background": 5.0,  # peaks below this ratio are flagged
         "match_ppm": 3.0,
     },
     "peak_picking": {

@@ -82,8 +82,15 @@ def main() -> None:
         ax.plot(time, eic, lw=1, color=color, label=f"EIC {mz:.4f}")
     if cfg["scans"]["method"] == "tic_window":
         ax.axhline(cfg["scans"]["tic_min"], color="#2a9d8f", ls="--", lw=0.8)
-    if cfg["background"]["enabled"]:
+    if cfg["background"]["enabled"] and cfg["background"]["method"] == "tic_max":
         ax.axhline(cfg["background"]["tic_max"], color="#e9c46a", ls="--", lw=0.8)
+    onset = roles.attrs.get("contact_onset_scan")
+    if onset is not None:
+        onset_time = float(scans.loc[scans["scan"] == onset, "time_min"].iloc[0])
+        ax.axvline(onset_time, color="#e9c46a", ls="--", lw=0.8)
+        print(f"Contact     scan {onset} at {onset_time:.2f} min (background = the scans before it)")
+    elif cfg["background"]["enabled"] and cfg["background"]["method"] == "pre_contact":
+        print("Contact     not found: no background scans (see guide section 7.4)")
     ax.set(yscale="log", xlabel="Time (min)", ylabel="Intensity", title=sample)
     ax.legend(frameon=False, fontsize=9)
     fig.tight_layout()

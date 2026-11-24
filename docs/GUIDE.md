@@ -21,7 +21,8 @@ sample for part of the run and on clean substrate for the rest. For each RAW fil
 workflow
 
 1. reads the total ion current (TIC) of every scan and labels scans as **sample**
-   (high TIC) or **background** (low TIC);
+   (high TIC) or **background** (by default the scans before the probe reaches the
+   sample);
 2. averages the sample scans into one profile spectrum (Thermo's averager);
 3. picks peaks above a noise threshold;
 4. looks up each peak in the averaged background scans and **flags** peaks that are
@@ -207,8 +208,9 @@ log_nsigma = 400.0
 
    It prints the instrument, scan filter and TIC percentiles, reports how the current
    settings split the scans, and saves a TIC plot (with the EIC of any `--mz` ions).
-   Set `scans.tic_min` between the background and sample plateaus and
-   `background.tic_max` at the top of the background plateau. Scans in between are unused.
+   Set `scans.tic_min` between the background and sample plateaus. The background
+   scans are found per file (the scans before the contact line in the plot, section
+   7.4); check that the line sits at the TIC step. Other scans are unused.
 
 2. **Polarity and mass range.** `peak_picking.mz_min/mz_max` should cover the ions of
    interest. For positive mode use a positive-mode reference list and keep
@@ -381,7 +383,8 @@ calibration (try `poly_order = 2`).
 **Background.** Histogram of sample/background for assigned peaks with the cutoff. Real
 sample signal typically forms a hump at 100-10 000 (and a spike at the right edge for
 peaks with no background at all); background ions pile up near 1. The cutoff belongs in
-the valley between them.
+the valley between them. If the sample hump sits at 10-30, the background scans contain
+sample signal (section 7.4).
 
 **Assignment.** Assigned and unassigned peaks by intensity. Intense unassigned peaks
 mean the element set or adduct settings do not cover something abundant in the sample.
@@ -407,7 +410,8 @@ mean the element set or adduct settings do not cover something abundant in the s
 | `only N calibration points` | fit is weakly constrained; same actions |
 | `calibration moved peaks by up to X ppm` | the fit used wrong matches; lower `match_tolerance_da` |
 | `only N sample scans were averaged` | `scans.tic_min` too high for this file, or a failed acquisition |
-| `no background scans found` | `background.tic_max` too low; the background filter was not applied |
+| `no background scans found` | no TIC rise was found (the file starts on the sample), or `background.tic_max` is too low with `method = "tic_max"`; the background filter was not applied |
+| `only N pre-contact background scans` | the acquisition started just before contact; the ratios are noisy. Start acquiring earlier, or use a blank |
 | `only X% of peak intensity was assigned` | elements/adducts missing, or calibration failed |
 | `mean assignment error is X ppm` | calibration problem; see the calibration panel |
 
@@ -473,11 +477,29 @@ After recalibration the RMS error is about 0.4 ppm, so **1.5 ppm** covers nearly
 standard deviations. Going to 2.0-2.5 ppm mainly adds formulas the reference lists do not contain (in the
 tuning sweep they rise steeply above 2 ppm). Go wider only if the calibration panel shows a residual trend you cannot remove.
 
-### 7.4 Background (`background.min_sample_to_background`)
+### 7.4 Background (`background.method`, `background.min_sample_to_background`)
 
-**30** removed most formulas that MFAssign's blank-filtered lists did not contain, at
-the cost of a handful that it did. 10 is lenient, 100 strict. Set `enabled = false` when
-a file has no off-sample scans, and use a separate blank some other way.
+Two ways to choose the background scans of a file:
+
+- **`pre_contact`** (default): the scans before the probe reaches the sample. The
+  baseline is the median TIC of the first `baseline_scans` (10) scans; contact is the
+  first `onset_run` (5) consecutive scans above `onset_factor` (3) x baseline; the last
+  `guard_scans` (2) scans before it are left out. Nothing is an absolute TIC value, so
+  it adapts to each file. `<sample>_summary.json` records `contact_onset_scan`.
+- **`tic_max`**: every non-sample scan with TIC <= `background.tic_max`. Use it only
+  when the low-TIC scans are truly off the sample. Low-TIC scans inside the sampling
+  period, or after it, still carry sample signal: on two alpha-pinene SOA files they
+  put the sample/background ratio of real peaks at 10-20, and a cutoff of 30 then
+  removed the largest peaks of the spectrum.
+
+Cutoff with `pre_contact`: **5**. With a clean background, sample ions have ratios of
+hundreds and solvent ions sit near or below 1. On those two files a cutoff of 5 kept
+about 99% of the MFAssign formulas; 30 dropped 40-70 of them. With `tic_max`, 30 was
+the value tuned on the TMB and ISOP files.
+
+Limits: a file that starts with the probe on the sample has no pre-contact scans (the
+filter is then not applied and a warning is written), and contaminants that come with
+the sample or substrate are not removed. Both need a separate blank.
 
 ### 7.5 Calibration
 
@@ -556,8 +578,8 @@ When reporting a problem, include the output of `python tools/check_install.py <
   below m/z 300. A residual of about -0.5 ppm remained between m/z 340 and 450 in the
   test files (an instrument step a single polynomial cannot follow). It stays inside
   the 1.5 ppm tolerance, but a reference list suited to your samples would do better.
-- **Background from the same file.** It needs off-sample scans and is not a substitute
-  for a solvent or substrate blank.
+- **Background from the same file.** It needs scans before the probe reaches the
+  sample, removes solvent ions only, and is not a substitute for a substrate blank.
 - **Ambiguity is resolved by score.** With wider element sets, check `n_candidates`.
 - **Isotopologues** are used as supporting evidence (`has_isotopologue`), not as a filter.
 - **Sequential batches.** No parallel processing.

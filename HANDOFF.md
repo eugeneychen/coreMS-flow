@@ -23,9 +23,15 @@ installation serves any number of project folders. The test plan below uses them
   (`conda create -n nanodesi python=3.12`) and not an upgrade of the existing one.
 - No LICENSE file yet. That is the owner's decision.
 
+Updated 2026-11-23 (later): the background scans are now the pre-contact scans of each
+file (`background.method = "pre_contact"`, cutoff 5; was low-TIC scans, cutoff 30).
+The reference table below was obtained with the old method.
+
 ## Reference results to reproduce
 
-These were obtained with `log_nsigma = 300` (TMB) and `400` (ISOP). The default was
+These were obtained with `log_nsigma = 300` (TMB) and `400` (ISOP), and with
+`background.method = "tic_max"`, `min_sample_to_background = 30`; the counts with the
+new background default have not been recorded. The default was
 changed to 8 on 2026-11-23, so reproducing the table now needs both overrides in
 `config.local.toml`, described below:
 
@@ -125,6 +131,9 @@ in the current folder, then the one in the clone. The old forms
 - **Calibration matching is tight** (`match_tolerance_da = 0.0005`, `poly_order = 1`).
   A looser tolerance matched reference masses to CHOS near-isobars and shifted
   peaks by up to 14 ppm.
+- **Background is `pre_contact`, cutoff 5** (was `tic_max` at 5e6, cutoff 30), chosen by
+  the owner on 2026-11-23. On two alpha-pinene SOA files the low-TIC scans carried
+  sample signal and the old filter removed 289 and 1063 formulas that MFAssign has.
 - **mono, not .NET 8,** reads the RAW files on macOS. The .NET 8 runtime cannot
   open them there.
 - **Formula database is local SQLite,** so no Docker or PostgreSQL is needed.

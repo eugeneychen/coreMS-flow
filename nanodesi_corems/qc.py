@@ -108,8 +108,12 @@ def qc_warnings(summary: dict, cfg: dict) -> list[str]:
             out.append(f"calibration moved peaks by up to {cal['max_shift_ppm']:.1f} ppm; check reference matching")
     if summary["n_sample_scans"] < 10:
         out.append(f"only {summary['n_sample_scans']} sample scans were averaged")
-    if cfg["background"]["enabled"] and summary["n_background_scans"] == 0:
-        out.append("no background scans found; background filter not applied")
+    if cfg["background"]["enabled"]:
+        n_bg = summary["n_background_scans"]
+        if n_bg == 0:
+            out.append("no background scans found; background filter not applied")
+        elif cfg["background"].get("method") == "pre_contact" and n_bg < cfg["background"]["min_scans"]:
+            out.append(f"only {n_bg} pre-contact background scans; the background spectrum is noisy")
     if summary["fraction_intensity_assigned"] < 0.5:
         out.append(f"only {100 * summary['fraction_intensity_assigned']:.0f}% of peak intensity was assigned")
     if abs(summary["error_ppm_mean"]) > 0.5:

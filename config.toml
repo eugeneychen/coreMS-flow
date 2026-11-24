@@ -22,12 +22,21 @@ top_n = 50
 averaging_ppm = 5.0
 
 [background]
-# Low-TIC scans of the same file (probe off the sample). A peak is flagged as
-# background, and left out of the final table, when sample/background is below
-# min_sample_to_background.
+# Off-sample scans of the same file. A peak is flagged as background, and left
+# out of the final table, when sample/background is below min_sample_to_background.
+# pre_contact: the scans before the probe reaches the sample. Contact is the first
+#              onset_run consecutive scans above onset_factor x the median TIC of
+#              the first baseline_scans scans; guard_scans before it are left out.
+# tic_max:     every non-sample scan with TIC <= tic_max
 enabled = true
-tic_max = 5.0e6
-min_sample_to_background = 30.0
+method = "pre_contact"
+baseline_scans = 10
+onset_factor = 3.0
+onset_run = 5
+guard_scans = 2
+min_scans = 10                 # warn below this many background scans
+tic_max = 5.0e6                # method = "tic_max" only
+min_sample_to_background = 5.0
 match_ppm = 3.0
 
 [peak_picking]
