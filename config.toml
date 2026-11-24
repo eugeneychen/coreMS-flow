@@ -34,7 +34,7 @@ match_ppm = 3.0
 # "log" estimates the baseline noise from the spectrum; a peak is kept when its
 # height exceeds log_nsigma x noise standard deviation.
 noise_method = "log"
-log_nsigma = 300.0
+log_nsigma = 8.0
 mz_min = 100.0
 mz_max = 900.0
 min_prominence_percent = 0.001

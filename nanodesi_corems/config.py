@@ -34,7 +34,7 @@ DEFAULTS: dict[str, Any] = {
     },
     "peak_picking": {
         "noise_method": "log",  # log | relative_abundance | absolute_abundance | signal_noise
-        "log_nsigma": 300.0,
+        "log_nsigma": 8.0,
         "relative_abundance_percent": 0.05,
         "absolute_abundance": 1500.0,
         "min_s2n": 100.0,  # signal_noise: multiple of the whole-profile std

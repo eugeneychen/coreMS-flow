@@ -25,7 +25,9 @@ installation serves any number of project folders. The test plan below uses them
 
 ## Reference results to reproduce
 
-With the tracked `config.toml` plus the ISOP override described below:
+These were obtained with `log_nsigma = 300` (TMB) and `400` (ISOP). The default was
+changed to 8 on 2026-11-23, so reproducing the table now needs both overrides in
+`config.local.toml`, described below:
 
 | File | CoreMS formulas | MFAssign formulas | In both | CoreMS only | MFAssign only |
 |---|---|---|---|---|---|
@@ -45,15 +47,18 @@ a finding worth reporting.
 | `config.local.toml` | names a data file | reproducing the ISOP numbers |
 | `scripts/` | legacy notebooks contain personal paths | nothing; reference only |
 
-`config.local.toml` holds one override. Recreate it next to `config.toml`:
+To reproduce the table, `config.local.toml` next to `config.toml` needs:
 
 ```toml
+[samples.<TMB raw file stem>.peak_picking]
+log_nsigma = 300.0
+
 [samples.<ISOP raw file stem>.peak_picking]
 log_nsigma = 400.0
 ```
 
-Without it the ISOP file runs at the default 300 and gives more formulas than the
-table above. `output/` and the formula database (`output/corems_molformula.db`) are
+Without them a file runs at the default 8 and gives far more formulas than the table
+above: about 1650 per file, with an RMS error near 0.52 ppm. `output/` and the formula database (`output/corems_molformula.db`) are
 rebuilt on the first run; the first file takes longer because of that.
 
 ## Test plan for the work machine
@@ -99,8 +104,8 @@ in the current folder, then the one in the clone. The old forms
   Say whether conda or uv was used; the conda route is untested.
 - **Numbers:** do the counts match the reference table?
 - **New files:** noise threshold height, number of calibration points, and whether
-  the default `log_nsigma = 300` and `tic_min = 1e7` suit them. These defaults were
-  tuned on two files only.
+  the default `log_nsigma = 8` and `tic_min = 1e7` suit them. `tic_min` was tuned on
+  two files only; `log_nsigma = 8` was the owner's choice and has not been tuned.
 - **Batch:** run time per file, anything odd in `batch_summary.csv`, whether the
   combined tables have the columns you need.
 - **Project folders:** whether `nanodesi-init` and running from a folder outside the
@@ -112,6 +117,8 @@ in the current folder, then the one in the clone. The old forms
 - **Noise method is `log`.** It was the only one of CoreMS's five that estimates
   baseline noise; with the others S/N is below 1 and calibration silently does not
   run. Evidence: `tools/compare_noise_methods.py`, guide section 7.
+- **Default `log_nsigma` is 8** (was 300), set by the owner on 2026-11-23 to keep
+  low-intensity peaks. It roughly doubles the formulas on the two test files.
 - **Fully saturated CHO formulas (H = 2C + 2) are kept.** MFAssign never assigns
   them; they account for 50 of ISOP's 85 CoreMS-only formulas. The owner chose to
   keep them.
@@ -129,9 +136,9 @@ in the current folder, then the one in the clone. The old forms
   the reference matches are concentrated below m/z 300. A segmented or
   higher-mass reference list might remove it.
 - With only 10-30 scans averaged the `log` noise estimate was unsteady.
-- `log_nsigma = 300` copies MFAssign's cutoff and is conservative; the
-  reproducibility floor is near 80, and 100 gives about 25% more formulas, all of
-  low intensity. Whether to lower it is an open scientific choice.
+- `log_nsigma = 8` is below the reproducibility floor (near 80), so the formula lists
+  include low-intensity peaks that did not recur between two halves of the scans.
+  300 copies MFAssign's cutoff and is conservative.
 - Elements are limited to C, H, O and S. No N, no adducts, no isotopologue
   filtering beyond what CoreMS does by default.
 - Windows uses a different runtime path in `nanodesi_corems/runtime.py` that has

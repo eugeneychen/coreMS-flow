@@ -448,10 +448,18 @@ hundreds of sd are normal.
 
 ### 7.2 Threshold level (`peak_picking.log_nsigma`)
 
-- **300** (default) reproduces the intensity cutoff of the MFAssign reference results
-  (about 310 for one file, 395 for the other) and is conservative.
-- The reproducibility floor above sits near **80**; a value of 100 gave about 25%
-  more formulas than 300, all of them low-intensity ones that deserve more scrutiny.
+- **8** (default) is permissive: it keeps nearly every peak the `log` method can
+  separate from the baseline. On the two test files it gave about 7100-7200 peaks and
+  1650 formulas per file, against 2200-2500 peaks and 890-960 formulas at 300, and
+  the RMS assignment error rose from 0.38-0.39 to 0.52 ppm. The number of calibration
+  points did not change.
+- It is well below the reproducibility floor above, which sits near **80**: many of
+  the extra peaks were not found again when the scans were split in two halves. Treat
+  low-intensity formulas with more scrutiny, or raise the value for a stricter list.
+- **300** reproduces the intensity cutoff of the MFAssign reference results (about
+  310 for one file, 395 for the other) and is conservative. Use it, per file if
+  needed, when comparing with MFAssign. A value of 100 gave about 25% more formulas
+  than 300.
 - Keep it below `calibration.sn_threshold` so calibrants are unaffected.
 
 ### 7.3 Mass tolerance (`search.ppm_tolerance`)
