@@ -495,10 +495,21 @@ Two ways to choose the background scans of a file:
   put the sample/background ratio of real peaks at 10-20, and a cutoff of 30 then
   removed the largest peaks of the spectrum.
 
-Cutoff with `pre_contact`: **5**. With a clean background, sample ions have ratios of
-hundreds and solvent ions sit near or below 1. On those two files a cutoff of 5 kept
-about 99% of the MFAssign formulas; 30 dropped 40-70 of them. With `tic_max`, 30 was
-the value tuned on the TMB and ISOP files.
+Cutoff with `pre_contact`: **10**. With a clean background, sample ions have ratios of
+hundreds and solvent ions sit near or below 1; in between, at about 10-30, sit small
+acids (C4H6O4, C5H8O3, C6H10O3, ...) that are enhanced on the sample but that
+MFAssign's blank-filtered lists do not contain. Tested on four files against MFAssign:
+
+| Cutoff | MFAssign formulas lost | Effect on formulas MFAssign does not have |
+|---|---|---|
+| 5 | 0-6 per file, all weak | keeps nearly all of them |
+| 10 | 5-13 on the alpha-pinene files, 0-1 on TMB/ISOP | removes 10-20% of the strong ones |
+| 20 | 20-40 on the alpha-pinene files (under 1% of MFAssign abundance) | removes a quarter to a half |
+| 30 | 40-70 on the alpha-pinene files (1.7-2.4% of abundance), 1-3 on TMB/ISOP | removes up to two thirds |
+
+10 keeps what is clearly sample signal. Use 20-30 for a list closer to a blank-filtered
+one, after checking the background panel: the cutoff should stay below the sample hump.
+With `tic_max`, 30 was the value tuned on the TMB and ISOP files.
 
 Limits: a file that starts with the probe on the sample has no pre-contact scans (the
 filter is then not applied and a warning is written), and contaminants that come with
@@ -546,7 +557,9 @@ Systematic differences:
 - **Saturated CHO compounds.** The MFAssign lists contain no CHO formula with
   H = 2C + 2. CoreMS assigns them, and they are prominent in the isoprene sample
   (C5H12O4, the 2-methyltetrol formula, and C5H12O6), with sub-0.1 ppm error and, for
-  the intense ones, a matching 13C peak. They are kept. To drop them, filter
+  the intense ones, a matching 13C peak. In the isoprene sample they are 53 formulas and
+  6.4% of the assigned intensity (C5H12O6 alone 2.9%, the second most intense formula),
+  and they lower the intensity-weighted OSc by 0.05. They are kept. To drop them, filter
   `class == "CHO" and DBE == 0` in the formula table.
 - **Background handling.** MFAssign's input had its own blank filter; the in-file
   background ratio approximates it but not exactly.

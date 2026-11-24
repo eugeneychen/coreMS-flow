@@ -45,7 +45,7 @@ DEFAULTS: dict[str, Any] = {
         "guard_scans": 2,
         "min_scans": 10,  # warn when fewer background scans than this are found
         "tic_max": 5.0e6,  # used by method = "tic_max" only
-        "min_sample_to_background": 5.0,  # peaks below this ratio are flagged
+        "min_sample_to_background": 10.0,  # peaks below this ratio are flagged
         "match_ppm": 3.0,
     },
     "peak_picking": {

@@ -38,7 +38,7 @@ onset_run = 5
 guard_scans = 2
 min_scans = 10                 # warn below this many background scans
 tic_max = 5.0e6                # method = "tic_max" only
-min_sample_to_background = 5.0
+min_sample_to_background = 10.0
 match_ppm = 3.0
 
 [peak_picking]

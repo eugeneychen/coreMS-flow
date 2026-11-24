@@ -28,7 +28,9 @@ Updated 2026-11-23 (later): two more files were processed and compared with MFAs
 (section "Results on the alpha-pinene SOA files"). That led to two changes:
 
 - `211df1c`: the background scans are now the pre-contact scans of each file
-  (`background.method = "pre_contact"`, cutoff 5; was low-TIC scans, cutoff 30).
+  (`background.method = "pre_contact"`; was low-TIC scans, cutoff 30). The ratio
+  cutoff was first set to 5 and then to 10 after the TMB/ISOP rerun (see "Rerun of TMB
+  and ISOP").
 - `fb87dfe`: `scans.time_start` / `scans.time_end` limit the sample scans to a time
   window.
 
@@ -38,10 +40,9 @@ The TMB/ISOP reference table below was obtained with the old background method.
 
 These were obtained with `log_nsigma = 300` (TMB) and `400` (ISOP), and with
 `background.method = "tic_max"`, `min_sample_to_background = 30`. Both defaults have
-changed since (`log_nsigma` to 8, the background to `pre_contact` with cutoff 5), so
+changed since (`log_nsigma` to 8, the background to `pre_contact` with cutoff 10), so
 reproducing the table needs the overrides described below. The counts with the new
-background default have not been recorded for these two files; a contact onset is
-found in both (0.67 and 0.42 min).
+background default are in "Rerun of TMB and ISOP".
 
 | File | CoreMS formulas | MFAssign formulas | In both | CoreMS only | MFAssign only |
 |---|---|---|---|---|---|
@@ -66,6 +67,8 @@ sample; no measured masses or S/N).
 | No seed | `tic_max` 5e6, cutoff 30 | 774 | 1522 | 444 | 330 | 1078 |
 | No seed | `pre_contact`, cutoff 5 | 2101 | 1522 | 1504 | 597 | 18 |
 | No seed | `pre_contact`, cutoff 5, `time_end = 2.0` | 2118 | 1522 | 1506 | 612 | 16 |
+| AS seed | `pre_contact`, cutoff 10 (current default) | 2143 | 1593 | 1561 | 582 | 32 |
+| No seed | `pre_contact`, cutoff 10, `time_end = 2.0` | 2081 | 1522 | 1504 | 577 | 18 |
 
 What was learned:
 
@@ -78,7 +81,8 @@ What was learned:
   0.43 min (44). With that background, formulas in the MFAssign list have ratios of
   hundreds or no background signal at all. Cutoff 5 loses 6 and 3 weak MFAssign
   formulas; cutoff 30 would lose 71 and 42.
-- **By intensity the tools agree.** CoreMS assigns 99.96% or more of the MFAssign
+- **By intensity the tools agree** (numbers for cutoff 5; at 10 they move by less than
+  0.5 points). CoreMS assigns 99.96% or more of the MFAssign
   abundance, and shared formulas correlate at r = 0.999 (log intensity; CoreMS heights
   are 1.4-1.5 x the MFAssign abundances). 96% of the CoreMS intensity is in shared
   formulas (no seed: with the time limit). Intensity-weighted O/C, H/C and OSc agree
@@ -111,6 +115,55 @@ Still open from these files:
   [samples.<no-seed raw file stem>.scans]
   time_end = 2.0
   ```
+
+## Rerun of TMB and ISOP with the pre-contact background (2026-11-23)
+
+At the reference noise settings (`log_nsigma` 300 and 400):
+
+| File | Background rule | CoreMS | MFAssign | In both | CoreMS only | MFAssign only |
+|---|---|---|---|---|---|---|
+| TMB | `tic_max`, cutoff 30 (reference table) | 886 | 851 | 847 | 39 | 4 |
+| TMB | `pre_contact`, cutoff 5 | 944 | 851 | 849 | 95 | 2 |
+| TMB | `pre_contact`, cutoff 10 (current default) | 928 | 851 | 849 | 79 | 2 |
+| ISOP | `tic_max`, cutoff 30 (reference table) | 876 | 812 | 791 | 85 | 21 |
+| ISOP | `pre_contact`, cutoff 5 | 955 | 812 | 799 | 156 | 13 |
+| ISOP | `pre_contact`, cutoff 10 (current default) | 939 | 812 | 798 | 141 | 14 |
+
+At the current defaults (`log_nsigma = 8`, cutoff 10): TMB 1793 formulas, 849 in
+common, 2 MFAssign only; ISOP 1862, 800 and 12.
+
+- Contact is found at scan 53 (TMB, 49 background scans) and 78 (ISOP, 75). The old
+  rule's low-TIC scans were mostly pre-contact in these files too, so the difference
+  comes from the cutoff, not from the choice of scans.
+- No MFAssign formula is flagged as background any more (was 2 and 8).
+- Lowering the cutoff from 30 to 5 added 58 and 79 formulas, of which only 2 and 8 are
+  in the MFAssign lists. The rest are mostly small acids (C5H8O3, C6H10O3, C7H10O2)
+  with sample/background of 11-30: the same species that were unexplained on the
+  alpha-pinene files. MFAssign's blank filter probably removed them.
+- The cutoff was therefore raised to 10 as a default. The sweep on all four files is in
+  guide section 7.4; 20-30 gives a list closer to MFAssign's at the cost of 1-2% of
+  its abundance on the alpha-pinene files.
+
+Intensity carried by the CoreMS-only formulas (reference noise settings, cutoff 5):
+
+| Group | TMB | ISOP |
+|---|---|---|
+| Fully saturated CHO (H = 2C + 2) | 0.01% (1 formula) | 6.4% (53) |
+| Strong, sample/background 5-30 | 1.2% (53) | 2.5% (56) |
+| Strong, sample/background 30 or more | 0.3% (28) | 1.7% (42) |
+| Weaker than MFAssign's cutoff | 0.06% (13) | 0.03% (5) |
+| Total | 1.6% | 10.6% |
+
+- **TMB:** bulk properties agree with MFAssign within 0.01 (O/C, H/C, OSc).
+- **ISOP:** the saturated CHO polyols are the difference. C5H12O6 is 2.9% of the
+  assigned intensity and the second most intense formula of the spectrum, C5H12O4
+  1.0%, C8H18O9 0.5%; the C5 polyols together are 4.2%. The intense ones have a 13C
+  peak, sub-0.1 ppm error and no background signal. MFAssign assigns 69 saturated CHOS
+  formulas in this file but no saturated CHO. With them CoreMS reads OSc 0.10 against
+  MFAssign's 0.15, H/C 1.83 against 1.81, and a CHOS share of 25.5% against 28.3%.
+  A higher background cutoff does not change this.
+- At `log_nsigma = 8` the extra 900-960 weak formulas per file carry 1.0-1.4% of the
+  intensity.
 
 ## What is not in the repo and has to be copied by hand
 
@@ -198,13 +251,15 @@ in the current folder, then the one in the clone. The old forms
 - **Default `log_nsigma` is 8** (was 300), set by the owner on 2026-11-23 to keep
   low-intensity peaks. It roughly doubles the formulas on the two test files.
 - **Fully saturated CHO formulas (H = 2C + 2) are kept.** MFAssign never assigns
-  them; they account for 50 of ISOP's 85 CoreMS-only formulas. The owner chose to
+  them; they account for 50 of ISOP's 85 CoreMS-only formulas and 6.4% of its
+  assigned intensity. The owner chose to
   keep them.
 - **Calibration matching is tight** (`match_tolerance_da = 0.0005`, `poly_order = 1`).
   A looser tolerance matched reference masses to CHOS near-isobars and shifted
   peaks by up to 14 ppm.
-- **Background is `pre_contact`, cutoff 5** (was `tic_max` at 5e6, cutoff 30), chosen by
-  the owner on 2026-11-23. On two alpha-pinene SOA files the low-TIC scans carried
+- **Background is `pre_contact`, cutoff 10** (was `tic_max` at 5e6, cutoff 30), chosen by
+  the owner on 2026-11-23. The cutoff was 5 for a few hours and was raised after the
+  TMB/ISOP rerun. On two alpha-pinene SOA files the low-TIC scans carried
   sample signal and the old filter removed 289 and 1063 formulas that MFAssign has.
 - **mono, not .NET 8,** reads the RAW files on macOS. The .NET 8 runtime cannot
   open them there.
