@@ -208,7 +208,10 @@ log_nsigma = 400.0
 
    It prints the instrument, scan filter and TIC percentiles, reports how the current
    settings split the scans, and saves a TIC plot (with the EIC of any `--mz` ions).
-   Set `scans.tic_min` between the background and sample plateaus. The background
+   Set `scans.tic_min` between the background and sample plateaus. To leave out part of
+   a run (a spike, a second pass over the sample), limit the sample scans to a time
+   window with `scans.time_start` / `scans.time_end` (minutes), usually as a per-file
+   override. The background
    scans are found per file (the scans before the contact line in the plot, section
    7.4); check that the line sits at the TIC step. Other scans are unused.
 

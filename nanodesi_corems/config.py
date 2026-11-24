@@ -20,6 +20,10 @@ DEFAULTS: dict[str, Any] = {
         "method": "tic_window",  # tic_window | top_n_tracer | all
         "tic_min": 1.0e7,
         "tic_max": 0.0,  # 0 = no upper limit
+        # Only scans between time_start and time_end (minutes) can be sample
+        # scans, whatever the method. time_end = 0 means to the end of the file.
+        "time_start": 0.0,
+        "time_end": 0.0,
         "tracer_mz": 215.0234,  # used by top_n_tracer
         "tracer_ppm": 10.0,
         "top_n": 50,

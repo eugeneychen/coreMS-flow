@@ -79,15 +79,18 @@ def select_scans(scans: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     """Add a ``role`` column: sample, background or unused."""
     s, b = cfg["scans"], cfg["background"]
     method = s["method"]
+    in_time = scans["time_min"] >= s["time_start"]
+    if s["time_end"] > 0:
+        in_time &= scans["time_min"] <= s["time_end"]
     if method == "tic_window":
-        is_sample = scans["tic"] >= s["tic_min"]
+        is_sample = in_time & (scans["tic"] >= s["tic_min"])
         if s["tic_max"] > 0:
             is_sample &= scans["tic"] <= s["tic_max"]
     elif method == "top_n_tracer":
-        top = scans.nlargest(int(s["top_n"]), "tracer")["scan"]
+        top = scans[in_time].nlargest(int(s["top_n"]), "tracer")["scan"]
         is_sample = scans["scan"].isin(top)
     elif method == "all":
-        is_sample = pd.Series(True, index=scans.index)
+        is_sample = in_time.copy()
     else:
         raise ValueError(f"Unknown scans.method: {method}")
 

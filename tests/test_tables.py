@@ -76,6 +76,14 @@ def test_select_scans_tic_window():
         wf.select_scans(scans, cfg)
 
 
+def test_select_scans_time_window():
+    scans = pd.DataFrame({"scan": [1, 2, 3, 4, 5], "time_min": [0.0, 0.5, 1.0, 1.5, 2.5], "tic": [2e7] * 5})
+    cfg = {"scans": {**DEFAULTS["scans"], "time_start": 0.4, "time_end": 2.0}, "background": {**DEFAULTS["background"], "enabled": False}}
+    assert wf.select_scans(scans, cfg)["role"].tolist() == ["unused", "sample", "sample", "sample", "unused"]
+    cfg["scans"]["method"] = "all"
+    assert (wf.select_scans(scans, cfg)["role"] == "sample").sum() == 3
+
+
 def pre_contact_cfg(**background) -> dict:
     return {"scans": {**DEFAULTS["scans"], "tic_min": 1e7}, "background": {**DEFAULTS["background"], **background}}
 

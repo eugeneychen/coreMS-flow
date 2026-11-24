@@ -16,6 +16,8 @@ mono_lib = ""                      # empty = auto-detect libmonosgen
 method = "tic_window"
 tic_min = 1.0e7
 tic_max = 0.0
+time_start = 0.0               # minutes; only scans in this time window can be sample scans
+time_end = 0.0                 # 0 = to the end of the file
 tracer_mz = 215.0234
 tracer_ppm = 10.0
 top_n = 50
