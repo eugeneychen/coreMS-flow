@@ -32,6 +32,15 @@ python run_batch.py                                 # every file in raw/, plus c
 
 Results appear in `output/<sample>/` and `output/batch/`.
 
+To keep each data set in its own folder, use the installed commands instead; they read
+`config.toml` from the current folder:
+
+```bash
+mkdir ~/data/my_project && cd ~/data/my_project
+nanodesi-init                                       # config.toml and raw/
+nanodesi-batch                                      # after adding RAW files
+```
+
 **Full instructions: [docs/GUIDE.md](docs/GUIDE.md)** (installation details, setting up an
 analysis, every script, reading the diagnostics, choosing parameters, troubleshooting).
 
@@ -49,6 +58,7 @@ analysis, every script, reading the diagnostics, choosing parameters, troublesho
 | `notebooks/01_single_file_workflow.ipynb` | the workflow one step per cell |
 | `notebooks/02_batch_processing.ipynb` | batch run and combined tables |
 | `nanodesi_corems/` | the package the scripts and notebooks call |
+| `nanodesi_corems/cli/` | the code behind the scripts and the `nanodesi-*` commands (guide section 3.2) |
 | `config.toml` | all settings, with comments |
 | `reference/Hawkes_neg.ref` | negative-mode calibration mass list |
 | `tests/` | `pytest` |

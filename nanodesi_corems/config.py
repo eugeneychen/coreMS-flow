@@ -107,15 +107,27 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 PATH_KEYS = ("raw_dir", "output_dir", "reference_mass_list", "mfassign_dir")
 
 
+def find_config(path: str | Path | None = None) -> Path:
+    """The config file that will be used.
+
+    An explicit ``path`` wins. Otherwise ``config.toml`` in the current working
+    directory (a project folder), and failing that the repository's own.
+    """
+    if path is not None:
+        return Path(path).expanduser().resolve()
+    local = Path.cwd() / "config.toml"
+    return local.resolve() if local.exists() else REPO_ROOT / "config.toml"
+
+
 def load_config(path: str | Path | None = None, overrides: dict | None = None) -> dict:
     """Defaults <- config file <- ``<name>.local.toml`` next to it <- overrides.
 
-    With no ``path`` the repository's ``config.toml`` is used. The optional
+    With no ``path`` the file is chosen by :func:`find_config`. The optional
     ``.local.toml`` overlay is for machine- or dataset-specific settings that
     should stay out of version control (paths, per-sample overrides).
     """
     cfg = copy.deepcopy(DEFAULTS)
-    path = Path(path).resolve() if path is not None else REPO_ROOT / "config.toml"
+    path = find_config(path)
     root = path.parent
     for candidate in (path, path.with_name(path.stem + ".local.toml")):
         if candidate.exists():
@@ -126,8 +138,13 @@ def load_config(path: str | Path | None = None, overrides: dict | None = None) -
     if overrides:
         _merge(cfg, overrides)
     # Relative paths in the config are relative to the config file.
+    reference = Path(cfg["paths"]["reference_mass_list"]).expanduser()
     for key in PATH_KEYS:
         cfg["paths"][key] = str((root / Path(cfg["paths"][key]).expanduser()).resolve())
+    # A project folder need not carry its own copy of a bundled reference list.
+    bundled = REPO_ROOT / reference
+    if not reference.is_absolute() and not Path(cfg["paths"]["reference_mass_list"]).exists() and bundled.exists():
+        cfg["paths"]["reference_mass_list"] = str(bundled.resolve())
     return cfg
 
 

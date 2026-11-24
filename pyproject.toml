@@ -19,8 +19,18 @@ dependencies = [
 notebooks = ["jupyterlab", "ipykernel"]
 dev = ["pytest", "nbformat"]
 
+[project.scripts]
+nanodesi-init = "nanodesi_corems.cli.init_project:main"
+nanodesi-check = "nanodesi_corems.cli.check_install:main"
+nanodesi-inspect = "nanodesi_corems.cli.inspect_raw:main"
+nanodesi-run = "nanodesi_corems.cli.workflow:main"
+nanodesi-batch = "nanodesi_corems.cli.batch:main"
+nanodesi-tune = "nanodesi_corems.cli.tune:main"
+nanodesi-compare-samples = "nanodesi_corems.cli.compare_samples:main"
+nanodesi-noise-methods = "nanodesi_corems.cli.noise_methods:main"
+
 [tool.setuptools]
-packages = ["nanodesi_corems"]
+packages = ["nanodesi_corems", "nanodesi_corems.cli"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

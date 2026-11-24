@@ -134,7 +134,47 @@ config.local.toml    your local settings (not tracked), merged on top of config.
 Other locations are fine: set them under `[paths]`, relative to the config file or
 absolute.
 
-### 3.2 Settings
+### 3.2 One installation, several project folders
+
+Install once (section 2). Each data set then gets its own folder holding only its
+settings and data; the code stays in the clone.
+
+```bash
+mkdir ~/data/my_project && cd ~/data/my_project
+nanodesi-init            # copies the default config.toml, creates raw/
+# put RAW files in raw/, edit config.toml
+nanodesi-batch
+```
+
+Installing the package puts these commands on the path of the environment:
+
+| Command | Same as | Purpose |
+|---|---|---|
+| `nanodesi-init [folder]` | | set up a project folder |
+| `nanodesi-check [file.raw]` | `tools/check_install.py` | verify the installation |
+| `nanodesi-inspect file.raw` | `tools/inspect_raw.py` | scans, TIC, tracer ions |
+| `nanodesi-run [files]` | `run_workflow.py` | one or a few files |
+| `nanodesi-batch` | `run_batch.py` | a folder, with combined tables |
+| `nanodesi-tune` | `tune_parameters.py` | sweep settings against MFAssign |
+| `nanodesi-compare-samples A B` | `tools/compare_samples.py` | overlap of two samples |
+| `nanodesi-noise-methods` | `tools/compare_noise_methods.py` | noise-method test |
+
+Which config file is used, in this order: `--config`, then `config.toml` in the
+current folder, then the one in the clone. Each command prints the file it chose.
+Paths in a config are relative to that config file, so `raw/`, `output/` and the
+formula database belong to the project folder. A relative `reference_mass_list` that
+does not exist in the project folder is taken from the clone, so the bundled list need
+not be copied.
+
+The scripts in the clone (`python run_batch.py` and so on) still work and take the same
+options; sections 4 onward show them in that form.
+
+All projects share the code in the clone. After updating it, results in older project
+folders are not redone on their own (reuse is decided by settings only); use
+`nanodesi-batch --overwrite` to refresh them. If the commands are missing after
+`git pull`, rerun `pip install -e ".[notebooks,dev]"`.
+
+### 3.3 Settings
 
 All settings are in `config.toml`, with comments. Layers, later ones win:
 
@@ -152,7 +192,7 @@ Per-file override, typically kept in `config.local.toml`:
 log_nsigma = 400.0
 ```
 
-### 3.3 Steps for a new data set
+### 3.4 Steps for a new data set
 
 1. **Look at a file.**
 
@@ -181,7 +221,8 @@ log_nsigma = 400.0
 
 ## 4. Running the workflows
 
-Run scripts from the repository root with the environment active.
+With the environment active, run the scripts from the clone as shown below, or the
+equivalent `nanodesi-*` commands from any project folder (section 3.2).
 
 ### 4.1 One file
 
