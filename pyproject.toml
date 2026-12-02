@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,8 @@ name = "nanodesi-corems"
 version = "0.1.0"
 description = "CoreMS workflow for nanoDESI high-resolution mass spectrometry: Thermo RAW files to molecular formulas"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "corems>=4.1",
